@@ -1,6 +1,10 @@
 "use strict";
 
 const icons = {
+  layoutRow: '<rect x="2" y="9" width="5" height="6" rx="1"/><rect x="9.5" y="9" width="5" height="6" rx="1"/><rect x="17" y="9" width="5" height="6" rx="1"/>',
+  layoutGrid: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+  layoutColumn: '<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="9" y="9.5" width="6" height="5" rx="1"/><rect x="9" y="17" width="6" height="5" rx="1"/>',
+  layoutCircle: '<circle cx="12" cy="12" r="2.3"/><circle cx="12" cy="3.5" r="1.6"/><circle cx="12" cy="20.5" r="1.6"/><circle cx="3.5" cy="12" r="1.6"/><circle cx="20.5" cy="12" r="1.6"/>',
   logo: '<rect x="9" y="9" width="6" height="6" rx="1.5"/><path d="M12 9V5m0 10v4M9 12H5m10 0h4"/><circle cx="12" cy="3.5" r="1.5"/><circle cx="12" cy="20.5" r="1.5"/><circle cx="3.5" cy="12" r="1.5"/><circle cx="20.5" cy="12" r="1.5"/>',
   map: '<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4m-6 4v-4h12v4"/>',
   note: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h3"/>',
@@ -79,6 +83,8 @@ let documentRange;
 const searchDialog = $("search-dialog");
 const searchInput = $("search-input");
 const deleteDialog = $("delete-dialog");
+const layoutDialog = $("layout-dialog");
+const arrangeButton = $("arrange-branches");
 const overviewButton = $("overview");
 const overview = overviewButton.querySelector("canvas");
 const camera = { x: 0, y: 0, zoom: 1 };
@@ -310,6 +316,7 @@ function refreshEditor() {
   list.replaceChildren();
   const branches = children.get(selected.id);
   $("no-branches").hidden = branches.length > 0;
+  arrangeButton.disabled = branches.length === 0;
   for (const child of branches) {
     const item = document.createElement("li");
     const button = document.createElement("button");
@@ -397,6 +404,87 @@ function branchSubtree(node) {
   return branch;
 }
 
+function arrangeBranches(layout) {
+  const parent = selected;
+  const branches = children.get(parent.id);
+  const groups = branches.map(branch => {
+    const notes = branchSubtree(branch);
+    const bounds = getBounds(notes);
+    return {
+      branch, notes,
+      left: bounds.left - branch.x, right: bounds.right - branch.x,
+      top: bounds.top - branch.y, bottom: bounds.bottom - branch.y
+    };
+  });
+  const moving = new Set(groups.flatMap(group => group.notes));
+  const fixedBounds = map.nodes.filter(node => !moving.has(node)).map(node => getBounds([node]));
+  const left = Math.min(...groups.map(group => group.left));
+  const right = Math.max(...groups.map(group => group.right));
+  const top = Math.min(...groups.map(group => group.top));
+  const bottom = Math.max(...groups.map(group => group.bottom));
+  const gap = 42;
+  const stepX = right - left + gap;
+  const stepY = bottom - top + gap;
+  const columns = layout === "row" ? branches.length :
+    layout === "grid" ? Math.ceil(Math.sqrt(branches.length)) : 1;
+  const rows = Math.ceil(branches.length / columns);
+  const ancestor = nodes.get(parent.parent);
+  const horizontal = ancestor && parent.x < ancestor.x ? -1 : 1;
+  const vertical = ancestor && parent.y < ancestor.y ? -1 : 1;
+  const { width, height } = dimensions(parent);
+
+  // Reserve space for each entire branch while keeping its child card on the layout.
+  const enclosingRadius = Math.hypot(Math.max(-left, right), Math.max(-top, bottom));
+  const siblingRadius = branches.length > 1
+    ? (enclosingRadius + gap / 2) / Math.sin(Math.PI / branches.length)
+    : 0;
+  const radius = Math.max(enclosingRadius + Math.hypot(width, height) / 2 + gap, siblingRadius);
+  const startAngle = ancestor ? Math.atan2(parent.y - ancestor.y, parent.x - ancestor.x) : -Math.PI / 2;
+
+  function positionsAt(offset) {
+    return branches.map((branch, index) => {
+      if (layout === "circle") {
+        const angle = startAngle + index * 2 * Math.PI / groups.length;
+        return { x: parent.x + (radius + offset) * Math.cos(angle), y: parent.y + (radius + offset) * Math.sin(angle) };
+      }
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      if (layout === "row") {
+        const clearance = height / 2 + gap + (vertical > 0 ? -top : bottom);
+        return { x: parent.x + (column - (columns - 1) / 2) * stepX, y: parent.y + vertical * (clearance + offset) };
+      }
+      const clearance = width / 2 + gap + (horizontal > 0 ? -left : right);
+      const baseX = parent.x + horizontal * (clearance + offset);
+      const firstX = horizontal > 0 ? baseX : baseX - (columns - 1) * stepX;
+      return { x: firstX + column * stepX, y: parent.y + (row - (rows - 1) / 2) * stepY };
+    });
+  }
+
+  // Find the nearest spacing that also clears notes outside the selected branch.
+  let offset = 0;
+  let positions = positionsAt(offset);
+  while (positions.some(({ x, y }, index) => {
+    const group = groups[index];
+    return fixedBounds.some(bounds =>
+      x + group.left < bounds.right + gap && x + group.right > bounds.left - gap &&
+      y + group.top < bounds.bottom + gap && y + group.bottom > bounds.top - gap);
+  })) {
+    offset += gap;
+    positions = positionsAt(offset);
+  }
+  groups.forEach(({ branch, notes }, index) => {
+    const dx = positions[index].x - branch.x;
+    const dy = positions[index].y - branch.y;
+    for (const node of notes) {
+      node.x += dx;
+      node.y += dy;
+      updateCard(node);
+    }
+  });
+  fitNotes([parent, ...moving]);
+  save();
+}
+
 function deleteSelection() {
   if (!pendingDelete) return;
   const { targetMap, node } = pendingDelete;
@@ -428,9 +516,9 @@ function deleteSelection() {
   save();
 }
 
-function getBounds() {
+function getBounds(notes = map.nodes) {
   const bounds = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
-  for (const node of map.nodes) {
+  for (const node of notes) {
     const { width, height } = dimensions(node);
     bounds.left = Math.min(bounds.left, node.x - width / 2);
     bounds.right = Math.max(bounds.right, node.x + width / 2);
@@ -445,8 +533,11 @@ function visibleHeight() {
 }
 
 function fitMap() {
-  if (!map) return;
-  const bounds = getBounds();
+  if (map) fitNotes(map.nodes);
+}
+
+function fitNotes(notes) {
+  const bounds = getBounds(notes);
   const width = viewport.clientWidth;
   const height = visibleHeight();
   const gutter = width < 560 ? 36 : 104;
@@ -785,6 +876,16 @@ $("sidebar-scrim").addEventListener("click", () => {
 $("add-top").addEventListener("click", () => addBranch());
 $("add-editor").addEventListener("click", () => addBranch());
 $("delete-note").addEventListener("click", () => deleteRequest());
+arrangeButton.addEventListener("click", () => {
+  $("layout-context").textContent = "Branches of " + getTitle(selected);
+  layoutDialog.showModal();
+});
+for (const option of layoutDialog.querySelectorAll("[data-layout]")) {
+  option.addEventListener("click", () => {
+    arrangeBranches(option.dataset.layout);
+    layoutDialog.close();
+  });
+}
 deleteDialog.addEventListener("close", () => {
   if (deleteDialog.returnValue === "delete") deleteSelection();
   pendingDelete = null;

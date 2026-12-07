@@ -68,6 +68,9 @@
           <p class="field-label" id="note-body-label">Note</p>
           <div class="field body-field note-content" id="note-body" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="note-body-label" data-placeholder="Write your thoughts…"></div>
           <div id="color-controls"><p class="field-label" id="color-label">Branch color</p><div class="palette" id="palette" role="group" aria-labelledby="color-label"></div></div>
+          <button class="button secondary arrange-button" id="arrange-branches" type="button" aria-haspopup="dialog" disabled>
+            <span data-icon="layoutGrid"></span>Arrange branches<span class="arrange-chevron" data-icon="arrow"></span>
+          </button>
           <div class="panel-branches">
             <p class="field-label" id="branches-label">Branches</p>
             <ul class="branch-list" id="branch-list" aria-labelledby="branches-label"></ul>
@@ -137,6 +140,18 @@
     <dt><kbd>0</kbd></dt><dd>Fit the map</dd>
     <dt><kbd>Esc</kbd></dt><dd>Close the current panel or dialog</dd>
   </dl>
+</dialog>
+<dialog id="layout-dialog" aria-labelledby="layout-heading">
+  <div class="dialog-header">
+    <div><h2 id="layout-heading">Arrange branches</h2><p class="layout-context" id="layout-context"></p></div>
+    <form method="dialog"><button class="icon-button" aria-label="Close layouts" data-icon="close"></button></form>
+  </div>
+  <div class="layout-options">
+    <button class="button secondary layout-option" type="button" data-layout="row"><span data-icon="layoutRow"></span>Row</button>
+    <button class="button secondary layout-option" type="button" data-layout="grid"><span data-icon="layoutGrid"></span>Grid</button>
+    <button class="button secondary layout-option" type="button" data-layout="column"><span data-icon="layoutColumn"></span>Column</button>
+    <button class="button secondary layout-option" type="button" data-layout="circle"><span data-icon="layoutCircle"></span>Circle</button>
+  </div>
 </dialog>
 <dialog id="delete-dialog" aria-labelledby="delete-heading">
   <form method="dialog">

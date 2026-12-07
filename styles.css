@@ -229,3 +229,11 @@ dialog::backdrop { background: #22163d48; }
   .document-page { padding: 22px 16px; }
   .document-footer { padding: 6px 11px; }
 }
+
+.arrange-button { width: 100%; justify-content: flex-start; margin-bottom: 15px; color: var(--purple-dark); background: #fcfbfe; }
+.arrange-chevron { margin-left: auto; }
+.arrange-chevron .icon { width: 15px; height: 15px; }
+.layout-context { margin: 4px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.layout-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.layout-option { min-height: 68px; justify-content: flex-start; padding: 0 13px; color: var(--ink); }
+.layout-option .icon { width: 25px; height: 25px; color: var(--purple); }

@@ -12,6 +12,7 @@ Serve this directory with any static file server. For example, run `python3 -m h
 - Select a card to edit its title and text. Use **Add branch** or the card's **+** to add a child note. Press **B** when a card is focused to do the same.
 - Change a branch color to recolor that card, its descendant notes, and their connections. New notes inherit the color of their parent branch.
 - Use **Expand note editor** or **Ctrl/⌘ Shift E** to open a full-page writing view with headings, bold, italic, underline, lists, undo, redo, and a word count. The panel and expanded editor share the same note.
+- Choose **Arrange branches** in the note editor to space a note’s immediate branches in a row, grid, column, or circle. Each branch carries its nested notes with it.
 - Drag cards to rearrange them, drag empty space to pan, and use the scroll wheel or the controls to zoom. **Fit map** shows the whole map again.
 - Use **Find** or **Ctrl/⌘ K** to search titles and note text across maps.
 
