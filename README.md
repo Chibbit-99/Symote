@@ -8,9 +8,11 @@ Serve this directory with any static file server. For example, run `python3 -m h
 
 ## Use the map
 
-- Open the example map or choose **New map** to start with a single central note.
+- Open the example map or choose **New map** to start with a single central note. Use the trash button beside a map to delete it and its notes.
 - Select a card to edit its title and text. Use **Add branch** or the card's **+** to add a child note. Press **B** when a card is focused to do the same.
+- Change a branch color to recolor that card, its descendant notes, and their connections. New notes inherit the color of their parent branch.
+- Use **Expand note editor** or **Ctrl/⌘ Shift E** to open a full-page writing view with headings, bold, italic, underline, lists, undo, redo, and a word count. The panel and expanded editor share the same note.
 - Drag cards to rearrange them, drag empty space to pan, and use the scroll wheel or the controls to zoom. **Fit map** shows the whole map again.
 - Use **Find** or **Ctrl/⌘ K** to search titles and note text across maps.
 
-Symote saves maps, note text, colors, and card positions in your browser's local storage. Open the app in the same browser profile and at the same address to see your saved maps. Clearing the site's browser data removes them.
+Symote saves maps, note text and formatting, colors, and card positions in your browser's local storage. Open the app in the same browser profile and at the same address to see your saved maps. Clearing the site's browser data removes them.
